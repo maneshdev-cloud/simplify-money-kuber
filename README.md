@@ -1,5 +1,9 @@
 # Simplify Money Kuber.AI — Digital Gold & SIP Backend
 
+[![CI](https://github.com/maneshdev-cloud/simplify-money-kuber/actions/workflows/ci.yml/badge.svg)](https://github.com/maneshdev-cloud/simplify-money-kuber/actions/workflows/ci.yml)
+
+Repository: https://github.com/maneshdev-cloud/simplify-money-kuber
+
 Reliability-first FastAPI + SQLite microservice implementing Kuber.AI digital gold advisory chat, Decimal-exact gold purchase execution, idempotent retries, and calendar-safe SIP lifecycle management.
 
 ## What It Does
@@ -152,10 +156,14 @@ Select-String -Path .\uvicorn.log -Pattern "trc_your_trace_id"
 grep "trc_your_trace_id" uvicorn.log
 ```
 
-## Documentation Links
+## Documentation & Submission Links
 - Decision Log: [DECISIONS.md](DECISIONS.md)
 - AI Usage & Real Defect Disclosure: [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
 - Honest Unfinished List: [UNFINISHED.md](UNFINISHED.md)
+- Submission Package & Email Draft: [docs/SUBMISSION_PACKAGE.md](docs/SUBMISSION_PACKAGE.md)
+- Walkthrough Video Script (< 5 min): [docs/WALKTHROUGH_SCRIPT.md](docs/WALKTHROUGH_SCRIPT.md)
+- Task 0 One-Pager Template: [docs/TASK0_ONE_PAGER_TEMPLATE.md](docs/TASK0_ONE_PAGER_TEMPLATE.md)
+- Task 1 Kuber.AI Teardown Template: [docs/TASK1_TEARDOWN_TEMPLATE.md](docs/TASK1_TEARDOWN_TEMPLATE.md)
 
 ## Known Limitations
 - Unauthenticated `user_id` is client-supplied for assignment evaluation rather than full OAuth/JWT authentication.

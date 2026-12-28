@@ -20,3 +20,25 @@ jobs:
         run: ruff check app tests scripts
       - name: Run test suite
         run: pytest -v
+
+  docker-compose-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install httpx for host verification script
+        run: pip install httpx
+      - name: Build and start Docker Compose stack
+        run: docker compose up --build -d
+      - name: Run end-to-end verification script against container
+        run: python scripts/verify.py --base-url http://127.0.0.1:8000 --wait-seconds 30
+      - name: Show container health and logs on failure
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --tail=50
+      - name: Tear down containers and volumes
+        if: always()
+        run: docker compose down -v
