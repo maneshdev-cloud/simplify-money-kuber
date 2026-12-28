@@ -4,10 +4,10 @@
 
 Repository: https://github.com/maneshdev-cloud/simplify-money-kuber
 
-Reliability-first FastAPI + SQLite microservice implementing Kuber.AI digital gold advisory chat, Decimal-exact gold purchase execution, idempotent retries, and calendar-safe SIP lifecycle management.
+Reliability-first FastAPI + SQLite backend and dedicated React + Vite + TypeScript frontend implementing Kuber.AI digital gold advisory chat, Decimal-exact gold purchase execution, idempotent retries, interactive portfolio visualizations, and calendar-safe SIP lifecycle management.
 
 ## What It Does
-- **Interactive Web Console (`GET /`):** Clean, zero-bloat fintech workspace for live Kuber.AI chat, ₹ -> 4-decimal gram previews, 1-click Idempotent Replay testing, SIP controls, Portfolio summary, and live `trace_id` inspection.
+- **Dedicated React + Vite + TypeScript Console (`GET /`):** Clean institutional fintech workspace in `frontend/` (served seamlessly from `frontend/dist` by FastAPI and compiled in the multi-stage `Dockerfile`) featuring Kuber.AI chat, ₹ -> 4-decimal gram previews, 1-click Idempotent Replay testing, SIP `31st`-rollover & catch-up calendar previews, SVG `Gold Vault Accumulation & Cash Flows` and `Day-1 Retail Cost & Spread Breakdown` charts, live `trace_id` inspection, and verified 390px mobile responsiveness.
 - **Kuber.AI Conversation (`POST /chat`):** Intent-based routing across digital gold advice, Hinglish & Devanagari Hindi queries, Gold vs FD comparisons, 3% GST + buy-sell spread transparency, prompt injection blocking (with whitespace/leetspeak hardening), invalid amount rejection, ambiguous investment clarification, two-step confirmation for purchases/SIPs, and multi-SIP pause disambiguation.
 - **Portfolio Analytics (`GET /users/{user_id}/portfolio`):** Decimal weighted-average buy price, total grams held, active SIP count, and spread-aware indicative liquidation value.
 - **One-Time Purchases (`POST /purchases`):** Mandatory `Idempotency-Key` header, canonical SHA-256 request hashing (`409 Conflict` on mismatched payload reuse), exact `Decimal` / paise accounting, `ROUND_HALF_UP` gold grams to 4 decimal places, and atomic SQLite append-only ledger writes.
@@ -29,10 +29,11 @@ Once healthy, verify in a second terminal:
 python scripts/verify.py --base-url http://127.0.0.1:8000
 ```
 
-### Option 2: Local Python Environment (Windows PowerShell / Linux)
+### Option 2: Local Python + React Frontend (Windows PowerShell / Linux)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd frontend && npm ci && npm run build && cd ..
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Verify against the running server:
@@ -40,17 +41,18 @@ Verify against the running server:
 .\.venv\Scripts\python.exe scripts/verify.py --base-url http://127.0.0.1:8000
 ```
 
-## Run Tests & Linter
+## Run Tests, Linter & Frontend Build
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -m ruff check app tests scripts
+cd frontend && npm run build
 ```
 
 ---
 
 ## Architecture Overview
 ```text
-Client / Evaluator / scripts/verify.py
+React + Vite + TS Console (`frontend/dist`) / scripts/verify.py
                  |
                  v  HTTP + X-Trace-Id + Idempotency-Key
       +-------------------------+

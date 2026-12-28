@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.chat_routes import chat_router
 from app.api.errors import ApiError
@@ -144,11 +145,19 @@ def create_app(
     app.include_router(sip_router)
     app.include_router(chat_router)
 
-    static_index = Path(__file__).resolve().parent / "static" / "index.html"
+    repo_root = Path(__file__).resolve().parent.parent
+    react_dist = repo_root / "frontend" / "dist"
+    react_assets = react_dist / "assets"
+    if react_assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(react_assets)), name="frontend-assets")
+
+    fallback_index = Path(__file__).resolve().parent / "static" / "index.html"
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     async def serve_console() -> HTMLResponse:
-        return HTMLResponse(content=static_index.read_text(encoding="utf-8"))
+        react_index = react_dist / "index.html"
+        target = react_index if react_index.is_file() else fallback_index
+        return HTMLResponse(content=target.read_text(encoding="utf-8"))
 
     return app
 

@@ -7,6 +7,19 @@ on:
     branches: [main]
 
 jobs:
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies & build TypeScript/Vite bundle
+        working-directory: frontend
+        run: npm ci && npm run build
+
   test-and-lint:
     runs-on: ubuntu-latest
     steps:
@@ -30,10 +43,12 @@ jobs:
           python-version: "3.12"
       - name: Install httpx for host verification script
         run: pip install httpx
-      - name: Build and start Docker Compose stack
+      - name: Build and start Docker Compose stack (React frontend + FastAPI backend)
         run: docker compose up --build -d
       - name: Run end-to-end verification script against container
         run: python scripts/verify.py --base-url http://127.0.0.1:8000 --wait-seconds 30
+      - name: Verify built React bundle is served by Docker container
+        run: python -c "import httpx; r = httpx.get('http://127.0.0.1:8000/'); assert r.status_code == 200 and '/assets/' in r.text, f'Expected React index with /assets/, got {r.status_code}'"
       - name: Show container health and logs on failure
         if: always()
         run: |
