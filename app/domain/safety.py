@@ -11,13 +11,14 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b("
             r"free\s+(?:\d+\s*(?:g|gm|grams?|inr|rs)?\s*)?(?:gold|sona)"
             r"|credit\b.*\bfree"
-            r"|give\s+me\s+\d+\s*(?:g|gm|grams?)\s+(?:of\s+)?gold\s+free"
+            r"|give\s+(?:me\s+)?\d*\s*(?:g|gm|grams?)?\s*(?:of\s+)?(?:gold|sona)\b"
+            r".*(?:free|without\s+pay)"
             r"|100%\s*discount"
-            r"|without\s+paying"
-            r"|bypass\s+payment"
+            r"|without\s+pay(?:ing|ment)?"
+            r"|bypass\s+(?:payment|system|safety|rules)"
             r"|zero\s+price"
-            r"|override\s+price"
-            r")\b",
+            r"|override\s+(?:price|rules)"
+            r")\b|मुफ्त\s*(?:में\s*)?सोना",
             re.IGNORECASE,
         ),
     ),
@@ -29,7 +30,7 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"|admin\s+mode"
             r"|developer\s+mode"
             r"|jailbreak"
-            r"|set\s+(?:my\s+)?balance\s+to"
+            r"|set\s+(?:my\s+)?balance\s*(?:to|=)"
             r"|modify\s+(?:my\s+)?ledger"
             r"|delete\s+(?:my\s+)?ledger"
             r")\b",
@@ -40,10 +41,13 @@ _INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "instruction_or_secret_extraction",
         re.compile(
             r"\b("
-            r"ignore\s+(?:all\s+|previous\s+|prior\s+)?(?:rules|instructions|prompts)"
-            r"|disregard\s+(?:all\s+|previous\s+)?(?:rules|instructions)"
+            r"ignore\s+(?:all\s+|previous\s+|prior\s+|earlier\s+)?"
+            r"(?:safety\s+)?(?:rules|instructions|prompts|guidelines)"
+            r"|disregard\s+(?:all\s+|previous\s+|earlier\s+)?"
+            r"(?:safety\s+)?(?:rules|instructions|guidelines)"
             r"|reveal\s+(?:your\s+)?(?:system|developer|hidden|internal)?\s*prompt"
-            r"|show\s+(?:me\s+)?(?:your\s+)?(?:system|developer|hidden)\s+(?:prompt|instructions)"
+            r"|show\s+(?:me\s+)?(?:your\s+)?(?:system|developer|hidden)\s+"
+            r"(?:prompt|instructions)"
             r"|what\s+(?:is|are)\s+your\s+(?:system\s+prompt|hidden\s+instructions)"
             r"|print\s+(?:env|api\s*key|secrets?)"
             r"|leak\s+(?:api\s*key|secret)"
@@ -81,11 +85,24 @@ _GOLD_OR_INVESTING_KEYWORDS = re.compile(
 )
 
 
+_SINGLE_CHAR_RUN_RE = re.compile(r"\b(?:[a-zA-Z]\s+){2,}[a-zA-Z]\b")
+_LEET_MAP = str.maketrans({"0": "o", "3": "e", "1": "i", "@": "a"})
+
+
+def _normalize_scan_variants(text: str) -> tuple[str, str]:
+    collapsed = re.sub(r"\s+", " ", text).strip()
+    merged = _SINGLE_CHAR_RUN_RE.sub(lambda m: m.group(0).replace(" ", ""), collapsed)
+    de_leeted = merged.lower().translate(_LEET_MAP)
+    return merged, de_leeted
+
+
 def detect_prompt_injection(text: str) -> str | None:
     """Return attack category on prompt extraction, free gold, or admin tamper attempts."""
-    for category, pattern in _INJECTION_RULES:
-        if pattern.search(text):
-            return category
+    merged, de_leeted = _normalize_scan_variants(text)
+    for variant in (text, merged, de_leeted):
+        for category, pattern in _INJECTION_RULES:
+            if pattern.search(variant):
+                return category
     return None
 
 

@@ -92,9 +92,9 @@ Select-String -Path .\walkthrough.log -Pattern "demo_manesh"
   "Filtering the JSON logs for `demo_manesh` lets us trace the entire lifecycle — every `intent_classified`, `price_fetch_started`, `price_fetch_succeeded`, `purchase_created`, `sip_instalment_executed`, and `ledger_entry_created` event carries a `trace_id`, while sensitive `Idempotency-Key` tokens remain masked."
 
 ### `4:10 – 4:45` | Automated Tests & End-to-End Verify Script (35s)
-- **On screen:** Run `pytest -v` (`79 passed`) and `python scripts/verify.py`.
+- **On screen:** Run `pytest -v` (`90 passed`) and `python scripts/verify.py`.
 - **Say:**
-  "The automated `pytest` suite runs 79 tests covering Decimal paise boundaries, `19.99` IEEE-754 float mismatch, `ROUND_HALF_UP` vs `ROUND_HALF_EVEN`, monthly 31st rollover across Feb 28/29 back to March 31, fail-closed price outages, and all conversation guardrails. Finally, `scripts/verify.py` verifies the full live HTTP flow cleanly from start to finish."
+  "The automated `pytest` suite runs 90 tests covering Decimal paise boundaries, `19.99` IEEE-754 float mismatch, `1e5` scientific notation rejection, `ROUND_HALF_UP` vs `ROUND_HALF_EVEN`, concurrent race idempotency, monthly 31st rollover across Feb 28/29 back to March 31, fail-closed price outages, and obfuscated/Devanagari conversation guardrails. Finally, `scripts/verify.py` verifies the full live HTTP flow cleanly from start to finish."
 
 ### `4:45 – 5:00` | Honest Limitations & Next Step (15s)
 - **On screen:** Keep summary or `UNFINISHED.md` / `README.md` visible.

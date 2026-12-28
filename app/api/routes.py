@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import uuid4
 
@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.errors import ApiError, require_idempotency_key
-from app.domain.money import GRAM_QUANT, format_grams, format_inr, paise_to_inr
+from app.domain.money import GRAM_QUANT, INR_QUANT, format_grams, format_inr, paise_to_inr
 from app.domain.services import (
     USER_ID_PATTERN,
     execute_purchase_operation,
@@ -21,6 +21,7 @@ from app.domain.services import (
 from app.infrastructure.db import transaction
 from app.infrastructure.logging_config import get_trace_id, log_event, mask_idempotency_key
 from app.infrastructure.models import EXPECTED_TABLES
+from app.infrastructure.price_provider import GoldPriceProvider, PriceUnavailableError
 
 router = APIRouter()
 
@@ -232,6 +233,105 @@ def get_user_ledger(user_id: str, request: Request) -> JSONResponse:
                 "total_invested_inr": format_inr(paise_to_inr(total_paise)),
                 "total_gold_grams": format_grams(total_grams),
             },
+            "trace_id": trace_id,
+        },
+    )
+
+
+@router.get("/users/{user_id}/portfolio")
+def get_user_portfolio(user_id: str, request: Request) -> JSONResponse:
+    """Return exact Decimal holdings, weighted average cost, and spread-aware sell estimate."""
+    conn = request.app.state.db_conn
+    db_lock = request.app.state.db_lock
+    price_provider: GoldPriceProvider = request.app.state.price_provider
+    trace_id = get_trace_id()
+    clean_user_id = user_id.strip()
+
+    with db_lock:
+        user_row = conn.execute(
+            "SELECT id, display_name FROM users WHERE id = ?",
+            (clean_user_id,),
+        ).fetchone()
+        if user_row is None:
+            raise ApiError(
+                status_code=404,
+                code="user_not_found",
+                detail=f"User '{clean_user_id}' does not exist.",
+            )
+
+        ledger_rows = conn.execute(
+            """
+            SELECT amount_paise, gold_quantity_grams, status
+            FROM ledger_entries
+            WHERE user_id = ? AND status IN ('completed', 'executed')
+            """,
+            (clean_user_id,),
+        ).fetchall()
+
+        sip_counts = conn.execute(
+            """
+            SELECT status, COUNT(*) AS cnt
+            FROM sips
+            WHERE user_id = ?
+            GROUP BY status
+            """,
+            (clean_user_id,),
+        ).fetchall()
+
+        try:
+            quote = price_provider.get_quote(conn)
+        except PriceUnavailableError:
+            quote = None
+
+    total_paise = sum(int(r["amount_paise"]) for r in ledger_rows)
+    total_invested = paise_to_inr(total_paise)
+    total_grams = sum(
+        (Decimal(r["gold_quantity_grams"]) for r in ledger_rows),
+        Decimal("0.0000"),
+    ).quantize(GRAM_QUANT, rounding=ROUND_HALF_UP)
+
+    if total_grams > Decimal("0.0000"):
+        weighted_avg = (total_invested / total_grams).quantize(INR_QUANT, rounding=ROUND_HALF_UP)
+    else:
+        weighted_avg = Decimal("0.00")
+
+    sip_map = {row["status"]: int(row["cnt"]) for row in sip_counts}
+
+    indicative_buy_rate: str | None = None
+    indicative_sell_rate: str | None = None
+    indicative_sell_value: str | None = None
+    price_source: str | None = None
+
+    if quote is not None:
+        buy_rate = quote.price_per_gram_inr
+        # Illustrative 3% buy-sell spread matching Indian bullion market spreads
+        sell_rate = (buy_rate * Decimal("0.97")).quantize(INR_QUANT, rounding=ROUND_HALF_UP)
+        sell_val = (total_grams * sell_rate).quantize(INR_QUANT, rounding=ROUND_HALF_UP)
+        indicative_buy_rate = format_inr(buy_rate)
+        indicative_sell_rate = format_inr(sell_rate)
+        indicative_sell_value = format_inr(sell_val)
+        price_source = quote.source
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "user_id": user_row["id"],
+            "display_name": user_row["display_name"],
+            "total_invested_inr": format_inr(total_invested),
+            "total_gold_grams": format_grams(total_grams),
+            "weighted_avg_buy_price_inr": format_inr(weighted_avg),
+            "executed_entries_count": len(ledger_rows),
+            "active_sips_count": sip_map.get("active", 0),
+            "paused_sips_count": sip_map.get("paused", 0),
+            "cancelled_sips_count": sip_map.get("cancelled", 0),
+            "indicative_buy_rate_inr": indicative_buy_rate,
+            "indicative_sell_rate_inr": indicative_sell_rate,
+            "indicative_sell_value_inr": indicative_sell_value,
+            "price_source": price_source,
+            "cost_transparency_note": (
+                "Digital gold purchases typically incur 3% GST plus an ~3% buy-sell spread. "
+                "Indicative sell value assumes a 3% spread against the current gold rate."
+            ),
             "trace_id": trace_id,
         },
     )

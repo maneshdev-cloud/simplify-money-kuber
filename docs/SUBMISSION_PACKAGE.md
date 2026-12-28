@@ -9,7 +9,7 @@
 
 ## Verified Repository & Links
 - **Public GitHub Repo:** https://github.com/maneshdev-cloud/simplify-money-kuber (10 incremental commits on `main`, zero secrets/`.env`/`.db` in history)
-- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (`test-and-lint` 79/79 + `ruff`, plus `docker-compose-verify` live container run)
+- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (`test-and-lint` 90/90 + `ruff`, plus `docker-compose-verify` live container run)
 - **README:** [README.md](../README.md)
 - **Decision Log:** [DECISIONS.md](../DECISIONS.md) *(Personalize wording in your own voice before sending)*
 - **AI & Error Disclosure:** [AI_DISCLOSURE.md](../AI_DISCLOSURE.md) *(Includes real defects caught during build)*
@@ -37,7 +37,7 @@ Please find below my completed submission for the **Software Engineering Intern 
 
 - **GitHub Repository (with real incremental commits):** https://github.com/maneshdev-cloud/simplify-money-kuber
 - **Walkthrough Video (< 5 min):** `[INSERT UNLISTED YOUTUBE OR LOOM LINK]`
-- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (79/79 automated tests, `ruff`, and clean Linux `docker compose up --build -d` + `scripts/verify.py` passing)
+- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (90/90 automated tests, `ruff`, and clean Linux `docker compose up --build -d` + `scripts/verify.py` passing)
 - **Attached PDFs:** Task 0 App & Referral One-Pager, Task 1 Kuber.AI ₹10 Digital Gold Teardown, and my updated CV.
 - **Included Repository Docs:** `README.md`, `DECISIONS.md`, `AI_DISCLOSURE.md`, `UNFINISHED.md`, and `scripts/verify.py`.
 
@@ -59,7 +59,7 @@ Please find below my completed submission for the **Software Engineering Intern 
   1. `git clone https://github.com/maneshdev-cloud/simplify-money-kuber.git && cd simplify-money-kuber`
   2. `docker compose up --build` (or local `uvicorn app.main:app --host 127.0.0.1 --port 8000`)
   3. Run full end-to-end smoke check: `python scripts/verify.py --base-url http://127.0.0.1:8000`
-  4. Run full automated suite: `pytest -v` (`79 passed`) & `ruff check app tests scripts` (`All checks passed!`)
+  4. Run full automated suite: `pytest -v` (`90 passed`) & `ruff check app tests scripts` (`All checks passed!`)
 
 Thank you for your time and review. Looking forward to discussing the engineering tradeoffs in the next round.
 

@@ -8,10 +8,11 @@ import threading
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.api.chat_routes import chat_router
 from app.api.errors import ApiError
@@ -142,6 +143,13 @@ def create_app(
     app.include_router(router)
     app.include_router(sip_router)
     app.include_router(chat_router)
+
+    static_index = Path(__file__).resolve().parent / "static" / "index.html"
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    async def serve_console() -> HTMLResponse:
+        return HTMLResponse(content=static_index.read_text(encoding="utf-8"))
+
     return app
 
 

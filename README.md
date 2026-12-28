@@ -7,7 +7,9 @@ Repository: https://github.com/maneshdev-cloud/simplify-money-kuber
 Reliability-first FastAPI + SQLite microservice implementing Kuber.AI digital gold advisory chat, Decimal-exact gold purchase execution, idempotent retries, and calendar-safe SIP lifecycle management.
 
 ## What It Does
-- **Kuber.AI Conversation (`POST /chat`):** Intent-based routing across digital gold advice, Hinglish queries, Gold vs FD comparisons, prompt injection blocking, invalid amount rejection, ambiguous investment clarification, two-step confirmation for purchases/SIPs, and multi-SIP pause disambiguation.
+- **Interactive Web Console (`GET /`):** Clean, zero-bloat fintech workspace for live Kuber.AI chat, ₹ -> 4-decimal gram previews, 1-click Idempotent Replay testing, SIP controls, Portfolio summary, and live `trace_id` inspection.
+- **Kuber.AI Conversation (`POST /chat`):** Intent-based routing across digital gold advice, Hinglish & Devanagari Hindi queries, Gold vs FD comparisons, 3% GST + buy-sell spread transparency, prompt injection blocking (with whitespace/leetspeak hardening), invalid amount rejection, ambiguous investment clarification, two-step confirmation for purchases/SIPs, and multi-SIP pause disambiguation.
+- **Portfolio Analytics (`GET /users/{user_id}/portfolio`):** Decimal weighted-average buy price, total grams held, active SIP count, and spread-aware indicative liquidation value.
 - **One-Time Purchases (`POST /purchases`):** Mandatory `Idempotency-Key` header, canonical SHA-256 request hashing (`409 Conflict` on mismatched payload reuse), exact `Decimal` / paise accounting, `ROUND_HALF_UP` gold grams to 4 decimal places, and atomic SQLite append-only ledger writes.
 - **Gold SIP Engine (`POST /sips`, `/pause`, `/resume`, `/cancel`, `/execute-due`):** Supports `daily`, `weekly`, and `monthly` cadences, clamps `31st` dates cleanly in shorter/leap months (`31 Jan -> 28/29 Feb -> 31 Mar`) without permanent drift, handles past start dates via documented catch-up, and enforces per-instalment DB uniqueness (`sip:{sip_id}:{scheduled_date}`).
 - **Price Provider Abstraction:** Supports `fixed_demo` (deterministic offline mode), `fetched` (live spot feed with TTL cache fallback), and `failing` (explicit fail-closed verification with zero partial ledger entries).
@@ -128,7 +130,7 @@ curl -s http://127.0.0.1:8000/users/manesh-01/ledger
 ## Core Engineering Rules Implemented
 
 ### Money & Gold Precision
-- Currency is parsed strictly via `Decimal`, validated for `<= 2` decimal places, and stored as exact integer **paise** (`float`, `NaN`, `Infinity`, `0`, negatives, `>2` decimals like `333.333`, below-minimum `< Rs 10.00`, and above-maximum `> Rs 10,00,000.00` are rejected with zero ledger impact).
+- **Deterministic Money Rules:** Rejects floats, scientific notation (`1e5`), `NaN`, `Infinity`, `>2` decimal places, `<= 0`, `< Rs 10.00`, and `> Rs 10,00,000.00` (`90 passed` in `pytest`).
 - Gold quantity (`amount_inr / price_per_gram_inr`) is quantized to **4 decimal places** using explicit `ROUND_HALF_UP` (e.g., `500.00 / 7500.00 = 0.0667` g; `333.33 / 7500.00 = 0.0444` g). All JSON money/gold fields are serialized as strings.
 
 ### Idempotency & Append-Only Ledger

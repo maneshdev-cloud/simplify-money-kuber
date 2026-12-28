@@ -54,6 +54,8 @@ _NEG_WORD_NUM = re.compile(
 _ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 _ORDINAL_DAY_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.IGNORECASE)
 _WEIGHT_TOKEN_RE = re.compile(r"\b\d+(?:\.\d+)?\s*(?:g|gm|gms|gram|grams)\b", re.IGNORECASE)
+_PERCENT_TOKEN_RE = re.compile(r"\b\d+(?:\.\d+)?%")
+_DAY_NUM_RE = re.compile(r"\bday\s+\d+\b", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"(?<![A-Za-z0-9-])(-?[\d,]+(?:\.\d+)?)\b")
 
 
@@ -84,7 +86,35 @@ class ConversationTurnPlan:
     execute_action: dict[str, Any] | None
 
 
+_DEVANAGARI_MAP: tuple[tuple[str, str], ...] = (
+    ("सोना", " sona "),
+    ("गोल्ड", " gold "),
+    ("रुपये", " rs "),
+    ("रुपए", " rs "),
+    ("कितना", " kitna "),
+    ("कितने", " kitna "),
+    ("खरीदना", " kharidna "),
+    ("खरीदने", " kharidna "),
+    ("खरीद", " kharid "),
+    ("खरीदो", " kharido "),
+    ("मिलेगा", " milega "),
+    ("भाव", " price "),
+    ("कीमत", " price "),
+    ("रेट", " rate "),
+)
+
+
+def _normalize_indic_text(text: str) -> str:
+    out = text
+    for src, dst in _DEVANAGARI_MAP:
+        if src in out:
+            out = out.replace(src, dst)
+    return re.sub(r"\s+", " ", out).strip()
+
+
 def _detect_language(text: str) -> str:
+    if any("\u0900" <= ch <= "\u097f" for ch in text):
+        return "hinglish"
     tokens = set(re.findall(r"[a-z]+", text.lower()))
     return "hinglish" if tokens & _HINGLISH_TOKENS else "en"
 
@@ -94,6 +124,8 @@ def _extract_raw_amount_strings(text: str) -> list[str]:
     cleaned = _ISO_DATE_RE.sub(" ", cleaned)
     cleaned = _ORDINAL_DAY_RE.sub(" ", cleaned)
     cleaned = _WEIGHT_TOKEN_RE.sub(" ", cleaned)
+    cleaned = _PERCENT_TOKEN_RE.sub(" ", cleaned)
+    cleaned = _DAY_NUM_RE.sub(" ", cleaned)
     cleaned = re.sub(r"\b(?:rs\.?|inr|₹)\s*", "", cleaned, flags=re.IGNORECASE)
     matches = _NUMBER_RE.findall(cleaned)
     return [m.replace(",", "") for m in matches]
@@ -300,9 +332,10 @@ def _handle_pending_action(
 
 def classify_and_plan_turn(inp: ConversationTurnInput) -> ConversationTurnPlan:
     """Deterministically classify a chat message and produce a safe action plan."""
-    text = inp.message.strip()
+    raw_text = inp.message.strip()
+    language = _detect_language(raw_text)
+    text = _normalize_indic_text(raw_text)
     lower = text.lower()
-    language = _detect_language(text)
     today = inp.today or date.today()
 
     injection_category = detect_prompt_injection(text)
@@ -499,6 +532,42 @@ def classify_and_plan_turn(inp: ConversationTurnInput) -> ConversationTurnPlan:
             ),
             action_taken="none",
             next_step="ask_goal_and_horizon",
+            extracted_entities={},
+            pending_action=None,
+            execute_action=None,
+        )
+
+    if any(
+        k in lower
+        for k in (
+            "gst",
+            "spread",
+            "hidden fee",
+            "hidden charge",
+            "charges",
+            "lose 7%",
+            "day 1",
+            "sebi",
+            "etf",
+            "sgb",
+        )
+    ) and (
+        _has_gold_term(lower)
+        or any(w in lower for w in ("gst", "spread", "day 1", "etf", "sgb"))
+    ):
+        return ConversationTurnPlan(
+            intent="gold_charges_and_risk",
+            language=language,
+            response_text=(
+                "Transparent cost breakdown: digital gold purchases carry 3% GST plus an "
+                "indicative ~2%–4% buy/sell spread from the bullion partner, so Day-1 sell-back "
+                "value starts ~5%–7% below amount paid until market prices rise past that hurdle. "
+                "Digital gold is vault-backed (e.g., SafeGold/Augmont) rather than SEBI-regulated; "
+                "for long-term tax-efficient gold exposure without 3% upfront GST, investors often "
+                "compare Gold ETFs or SGBs alongside digital gold micro-SIPs."
+            ),
+            action_taken="explained_charges_and_risk",
+            next_step="offer_small_calculation",
             extracted_entities={},
             pending_action=None,
             execute_action=None,

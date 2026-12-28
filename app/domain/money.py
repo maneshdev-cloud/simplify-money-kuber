@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 INR_QUANT = Decimal("0.01")
 GRAM_QUANT = Decimal("0.0001")
 DEFAULT_MIN_PURCHASE_INR = Decimal("10.00")
 DEFAULT_MAX_TXN_INR = Decimal("1000000.00")
+_PLAIN_DECIMAL_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
 
 
 class InvalidAmountError(ValueError):
@@ -56,6 +58,10 @@ def parse_inr_amount(
         cleaned = raw.strip()
         if not cleaned:
             raise InvalidAmountError("Amount cannot be empty.")
+        if not _PLAIN_DECIMAL_RE.match(cleaned):
+            raise InvalidAmountError(
+                f"Amount must use plain decimal digits (no scientific notation or text): {raw!r}"
+            )
         try:
             dec = Decimal(cleaned)
         except InvalidOperation as exc:
