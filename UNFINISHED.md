@@ -2,8 +2,8 @@
 
 Items not yet executed or intentionally left for Manesh's manual submission steps:
 
-1. **Docker Desktop Engine Verification (`docker compose up --build`):**
-   - `Dockerfile` and `docker-compose.yml` are written and `docker compose config` validated cleanly, but the local Docker Desktop daemon (`//./pipe/dockerDesktopLinuxEngine`) was stopped during development, so an actual container image build and container healthcheck run still need to be executed once Docker Desktop is started.
+1. **Local Windows Docker Desktop Run (`docker compose up --build`):**
+   - `docker compose up --build -d` and end-to-end `scripts/verify.py` are now verified and passing on clean `ubuntu-latest` Linux via GitHub Actions CI (`docker-compose-verify`). On the local Windows machine, Docker Desktop (`//./pipe/dockerDesktopLinuxEngine`) remained stopped without elevation, so running the container locally still requires opening Docker Desktop once.
 2. **Task 0 (Mobile App Profile, 3 Real Referrals/Feedback, Social Follows) & Task 1 (Kuber.AI Rs 10 Purchase Teardown):**
    - Kept out of automated backend scope as agreed; Manesh is completing these on his phone directly with real screenshots and one-pager / teardown PDFs.
 3. **Optional Live LLM Classifier Layer:**

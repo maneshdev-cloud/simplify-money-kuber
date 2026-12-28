@@ -9,7 +9,7 @@
 
 ## Verified Repository & Links
 - **Public GitHub Repo:** https://github.com/maneshdev-cloud/simplify-money-kuber (10 incremental commits on `main`, zero secrets/`.env`/`.db` in history)
-- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions/runs/52244545057 (`test-and-lint`, 79 tests + `ruff`, `ubuntu-latest`)
+- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (`test-and-lint` 79/79 + `ruff`, plus `docker-compose-verify` live container run)
 - **README:** [README.md](../README.md)
 - **Decision Log:** [DECISIONS.md](../DECISIONS.md) *(Personalize wording in your own voice before sending)*
 - **AI & Error Disclosure:** [AI_DISCLOSURE.md](../AI_DISCLOSURE.md) *(Includes real defects caught during build)*
@@ -37,7 +37,7 @@ Please find below my completed submission for the **Software Engineering Intern 
 
 - **GitHub Repository (with real incremental commits):** https://github.com/maneshdev-cloud/simplify-money-kuber
 - **Walkthrough Video (< 5 min):** `[INSERT UNLISTED YOUTUBE OR LOOM LINK]`
-- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions/runs/52244545057 (79/79 automated tests + `ruff` passing)
+- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (79/79 automated tests, `ruff`, and clean Linux `docker compose up --build -d` + `scripts/verify.py` passing)
 - **Attached PDFs:** Task 0 App & Referral One-Pager, Task 1 Kuber.AI ₹10 Digital Gold Teardown, and my updated CV.
 - **Included Repository Docs:** `README.md`, `DECISIONS.md`, `AI_DISCLOSURE.md`, `UNFINISHED.md`, and `scripts/verify.py`.
 
@@ -69,7 +69,7 @@ Manesh Sunil Jadhav
 ---
 
 ## Final Pre-Send Verification Checklist
-- [ ] Run `docker compose up --build` locally once Docker Desktop is running, then run `python scripts/verify.py --base-url http://127.0.0.1:8000`.
+- [ ] (Optional on Windows, already verified on Linux CI): Start Docker Desktop locally if you want to record `docker compose up --build` cleanly, or record with local `.venv` `uvicorn`.
 - [ ] Personalize wording inside `DECISIONS.md` so every entry reflects your own voice cleanly.
 - [ ] Complete `docs/TASK0_ONE_PAGER_TEMPLATE.md` with your 3 real friend referrals/feedback & cropped screenshots -> export PDF.
 - [ ] Complete `docs/TASK1_TEARDOWN_TEMPLATE.md` with your real ₹10 Kuber.AI gold purchase screenshots, exact nudges, timestamp & 3 improvements -> export PDF.

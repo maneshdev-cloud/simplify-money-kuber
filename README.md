@@ -169,4 +169,4 @@ grep "trc_your_trace_id" uvicorn.log
 - Unauthenticated `user_id` is client-supplied for assignment evaluation rather than full OAuth/JWT authentication.
 - Single-node SQLite with in-process `RLock` + `BEGIN IMMEDIATE` serialization is intended for local evaluation, not multi-host horizontal scaling.
 - Intent classification uses deterministic safety rules without requiring a paid external LLM API.
-- Docker daemon (`dockerDesktopLinuxEngine`) was stopped on the build machine when finalizing local tests; `docker compose config` validated cleanly while container image runtime verification remains pending Docker Desktop startup.
+- Docker Desktop daemon (`dockerDesktopLinuxEngine`) was stopped locally on Windows; container build, startup (`docker compose up --build -d`), and live `scripts/verify.py` passed end-to-end on clean Linux in GitHub Actions CI (`docker-compose-verify` job).
