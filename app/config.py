@@ -11,14 +11,14 @@ from decimal import Decimal
 class Settings:
     """Application runtime configuration."""
 
-    app_version: str
-    database_path: str
-    log_level: str
-    price_provider_mode: str
-    demo_gold_price_per_gram_inr: Decimal
-    price_cache_ttl_seconds: int
-    min_purchase_inr: Decimal
-    max_txn_inr: Decimal
+    app_version: str = "0.1.0"
+    database_path: str = "./data/kuber.db"
+    log_level: str = "INFO"
+    price_provider_mode: str = "fixed_demo"
+    demo_gold_price_per_gram_inr: Decimal = Decimal("7500.00")
+    price_cache_ttl_seconds: int = 300
+    min_purchase_inr: Decimal = Decimal("10.00")
+    max_txn_inr: Decimal = Decimal("1000000.00")
 
 
 def get_settings() -> Settings:
