@@ -1,10 +1,8 @@
-"""FastAPI Stage 1 routes: health, users, idempotent purchases, and append-only ledger."""
+"""FastAPI core routes: health, users, idempotent purchases, and append-only ledger."""
 
 from __future__ import annotations
 
 import logging
-import re
-from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -14,31 +12,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.errors import ApiError, require_idempotency_key
-from app.domain.gold import calculate_gold_quantity
-from app.domain.idempotency import (
-    IdempotencyConflictError,
-    check_or_store_replay,
-    compute_request_hash,
-    save_idempotency_record,
-)
-from app.domain.money import (
-    GRAM_QUANT,
-    InvalidAmountError,
-    format_grams,
-    format_inr,
-    paise_to_inr,
-    parse_inr_amount,
+from app.domain.money import GRAM_QUANT, format_grams, format_inr, paise_to_inr
+from app.domain.services import (
+    USER_ID_PATTERN,
+    execute_purchase_operation,
+    utc_now,
 )
 from app.infrastructure.db import transaction
 from app.infrastructure.logging_config import get_trace_id, log_event, mask_idempotency_key
 from app.infrastructure.models import EXPECTED_TABLES
-from app.infrastructure.price_provider import (
-    GoldPriceProvider,
-    PriceUnavailableError,
-    persist_price_snapshot,
-)
-
-USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 router = APIRouter()
 
@@ -51,10 +33,6 @@ class CreateUserRequest(BaseModel):
 class CreatePurchaseRequest(BaseModel):
     user_id: str = Field(..., min_length=1, max_length=64)
     amount_inr: Any
-
-
-def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
 
 
 def _logger() -> logging.Logger:
@@ -118,7 +96,7 @@ def create_or_fetch_user(payload: CreateUserRequest, request: Request) -> JSONRe
                 detail="user_id must be 1-64 characters of letters, digits, '.', '_', or '-'.",
             )
 
-    now_iso = _utc_now_iso()
+    now_iso = utc_now().isoformat()
     with db_lock:
         with transaction(conn, immediate=True):
             existing = conn.execute(
@@ -158,237 +136,20 @@ def create_purchase(
     request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> JSONResponse:
-    settings = request.app.state.settings
-    conn = request.app.state.db_conn
-    db_lock = request.app.state.db_lock
-    price_provider: GoldPriceProvider = request.app.state.price_provider
-    trace_id = get_trace_id()
-    logger = _logger()
-
-    clean_key, masked_key = require_idempotency_key(
+    clean_key, _ = require_idempotency_key(
         idempotency_key, operation_label="purchase execution"
     )
-
-    user_id = payload.user_id.strip()
-    if not USER_ID_PATTERN.match(user_id):
-        raise ApiError(
-            status_code=422,
-            code="invalid_user_id",
-            detail="Invalid user_id format.",
-        )
-
-    try:
-        amount_inr, amount_paise = parse_inr_amount(
-            payload.amount_inr,
-            min_amount=settings.min_purchase_inr,
-            max_amount=settings.max_txn_inr,
-        )
-    except InvalidAmountError as exc:
-        raise ApiError(status_code=422, code="invalid_amount", detail=str(exc)) from exc
-
-    request_hash = compute_request_hash(
-        {
-            "operation": "purchase",
-            "user_id": user_id,
-            "amount_inr": format_inr(amount_inr),
-        }
+    status_code, body = execute_purchase_operation(
+        conn=request.app.state.db_conn,
+        db_lock=request.app.state.db_lock,
+        settings=request.app.state.settings,
+        price_provider=request.app.state.price_provider,
+        user_id=payload.user_id,
+        raw_amount=payload.amount_inr,
+        idempotency_key=clean_key,
+        trace_id=get_trace_id(),
     )
-
-    with db_lock:
-        user_row = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
-        if user_row is None:
-            raise ApiError(
-                status_code=404,
-                code="user_not_found",
-                detail=f"User '{user_id}' does not exist.",
-            )
-
-        try:
-            cached = check_or_store_replay(
-                conn,
-                user_id=user_id,
-                operation="purchase",
-                idempotency_key=clean_key,
-                request_hash=request_hash,
-            )
-        except IdempotencyConflictError as exc:
-            log_event(
-                logger,
-                "idempotency_conflict",
-                level=logging.WARNING,
-                user_id=user_id,
-                operation="purchase",
-                masked_idempotency_key=masked_key,
-            )
-            raise ApiError(
-                status_code=409,
-                code="idempotency_conflict",
-                detail=str(exc),
-            ) from exc
-
-        if cached is not None:
-            cached_status, cached_body = cached
-            log_event(
-                logger,
-                "purchase_duplicate_replayed",
-                user_id=user_id,
-                purchase_id=cached_body.get("purchase_id"),
-                masked_idempotency_key=masked_key,
-            )
-            replayed_body = dict(cached_body)
-            replayed_body["replayed"] = True
-            return JSONResponse(status_code=cached_status, content=replayed_body)
-
-    log_event(
-        logger,
-        "price_fetch_started",
-        user_id=user_id,
-        mode=settings.price_provider_mode,
-        masked_idempotency_key=masked_key,
-    )
-    try:
-        with db_lock:
-            quote = price_provider.get_quote(conn)
-    except PriceUnavailableError as exc:
-        log_event(
-            logger,
-            "price_fetch_failed",
-            level=logging.ERROR,
-            user_id=user_id,
-            mode=settings.price_provider_mode,
-            masked_idempotency_key=masked_key,
-            reason=str(exc),
-        )
-        raise ApiError(
-            status_code=503,
-            code="price_unavailable",
-            detail=f"Gold price unavailable: {exc}",
-        ) from exc
-
-    log_event(
-        logger,
-        "price_fetch_succeeded",
-        user_id=user_id,
-        price_per_gram_inr=format_inr(quote.price_per_gram_inr),
-        price_source=quote.source,
-        is_fallback=quote.is_fallback,
-    )
-
-    gold_calc = calculate_gold_quantity(amount_inr, quote.price_per_gram_inr)
-    now_iso = _utc_now_iso()
-    purchase_id = f"pur_{uuid4().hex[:16]}"
-    ledger_id = f"led_{uuid4().hex[:16]}"
-
-    response_body: dict[str, Any] = {
-        "purchase_id": purchase_id,
-        "user_id": user_id,
-        "amount_inr": format_inr(gold_calc.amount_inr),
-        "gold_price_per_gram_inr": format_inr(gold_calc.price_per_gram_inr),
-        "gold_quantity_grams": format_grams(gold_calc.gold_quantity_grams),
-        "price_source": quote.source,
-        "price_timestamp": quote.fetched_at,
-        "status": "completed",
-        "replayed": False,
-        "trace_id": trace_id,
-        "created_at": now_iso,
-    }
-
-    with db_lock:
-        with transaction(conn, immediate=True):
-            try:
-                recheck = check_or_store_replay(
-                    conn,
-                    user_id=user_id,
-                    operation="purchase",
-                    idempotency_key=clean_key,
-                    request_hash=request_hash,
-                )
-            except IdempotencyConflictError as exc:
-                raise ApiError(
-                    status_code=409,
-                    code="idempotency_conflict",
-                    detail=str(exc),
-                ) from exc
-
-            if recheck is not None:
-                cached_status, cached_body = recheck
-                replayed_body = dict(cached_body)
-                replayed_body["replayed"] = True
-                return JSONResponse(status_code=cached_status, content=replayed_body)
-
-            persist_price_snapshot(conn, quote)
-            conn.execute(
-                """
-                INSERT INTO purchases (
-                    id, user_id, amount_paise, amount_inr, gold_quantity_grams,
-                    price_per_gram_inr, price_snapshot_id, price_source, price_timestamp,
-                    status, idempotency_key, request_hash, trace_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?)
-                """,
-                (
-                    purchase_id,
-                    user_id,
-                    amount_paise,
-                    response_body["amount_inr"],
-                    response_body["gold_quantity_grams"],
-                    response_body["gold_price_per_gram_inr"],
-                    quote.snapshot_id,
-                    quote.source,
-                    quote.fetched_at,
-                    clean_key,
-                    request_hash,
-                    trace_id,
-                    now_iso,
-                ),
-            )
-            conn.execute(
-                """
-                INSERT INTO ledger_entries (
-                    id, user_id, entry_type, source_id, amount_paise,
-                    gold_quantity_grams, price_per_gram_inr, status, trace_id, created_at
-                ) VALUES (?, ?, 'purchase', ?, ?, ?, ?, 'completed', ?, ?)
-                """,
-                (
-                    ledger_id,
-                    user_id,
-                    purchase_id,
-                    amount_paise,
-                    response_body["gold_quantity_grams"],
-                    response_body["gold_price_per_gram_inr"],
-                    trace_id,
-                    now_iso,
-                ),
-            )
-            save_idempotency_record(
-                conn,
-                user_id=user_id,
-                operation="purchase",
-                idempotency_key=clean_key,
-                request_hash=request_hash,
-                response_status=201,
-                response_body=response_body,
-                resource_id=purchase_id,
-                created_at=now_iso,
-            )
-
-    log_event(
-        logger,
-        "purchase_created",
-        user_id=user_id,
-        purchase_id=purchase_id,
-        amount_inr=response_body["amount_inr"],
-        gold_quantity_grams=response_body["gold_quantity_grams"],
-        masked_idempotency_key=masked_key,
-    )
-    log_event(
-        logger,
-        "ledger_entry_created",
-        user_id=user_id,
-        ledger_id=ledger_id,
-        entry_type="purchase",
-        source_id=purchase_id,
-    )
-    return JSONResponse(status_code=201, content=response_body)
+    return JSONResponse(status_code=status_code, content=body)
 
 
 @router.get("/users/{user_id}/ledger")

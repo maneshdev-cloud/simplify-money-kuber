@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS messages (
     conversation_id TEXT NOT NULL REFERENCES conversations(id),
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
     content TEXT NOT NULL,
+    intent TEXT,
     trace_id TEXT NOT NULL,
     created_at TEXT NOT NULL
 );

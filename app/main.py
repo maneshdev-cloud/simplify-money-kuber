@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.api.chat_routes import chat_router
 from app.api.errors import ApiError
 from app.api.routes import router
 from app.api.sip_routes import sip_router
@@ -140,6 +141,7 @@ def create_app(
 
     app.include_router(router)
     app.include_router(sip_router)
+    app.include_router(chat_router)
     return app
 
 
