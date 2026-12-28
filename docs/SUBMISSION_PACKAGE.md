@@ -8,14 +8,14 @@
 ---
 
 ## Verified Repository & Links
-- **Public GitHub Repo:** https://github.com/maneshdev-cloud/simplify-money-kuber (10 incremental commits on `main`, zero secrets/`.env`/`.db` in history)
-- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (`test-and-lint` 90/90 + `ruff`, plus `docker-compose-verify` live container run)
+- **Public GitHub Repo:** https://github.com/maneshdev-cloud/simplify-money-kuber (incremental commits on `main`, zero secrets/`.env`/`.db` in history)
+- **GitHub Actions CI (Passing):** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (`frontend-build`, `test-and-lint` 90/90 + `ruff`, and `docker-compose-verify` live multi-stage container check)
 - **README:** [README.md](../README.md)
 - **Decision Log:** [DECISIONS.md](../DECISIONS.md) *(Personalize wording in your own voice before sending)*
 - **AI & Error Disclosure:** [AI_DISCLOSURE.md](../AI_DISCLOSURE.md) *(Includes real defects caught during build)*
 - **Unfinished List:** [UNFINISHED.md](../UNFINISHED.md)
 - **Walkthrough Video Script (< 5 min):** [WALKTHROUGH_SCRIPT.md](WALKTHROUGH_SCRIPT.md)
-- **Walkthrough Video URL:** `[INSERT UNLISTED YOUTUBE OR LOOM URL]`
+- **Hosted Walkthrough Video (`2.71 min` MP4, Release `v1.0.0`):** https://github.com/maneshdev-cloud/simplify-money-kuber/releases/download/v1.0.0/simplify_money_kuber_walkthrough.mp4 *(Optionally re-upload this MP4 to Unlisted YouTube/Loom if you prefer a streaming link)*
 
 ---
 
@@ -36,8 +36,8 @@ Hi Simplify Money Talent Acquisition Team,
 Please find below my completed submission for the **Software Engineering Intern (Gen AI & Python)** assignment:
 
 - **GitHub Repository (with real incremental commits):** https://github.com/maneshdev-cloud/simplify-money-kuber
-- **Walkthrough Video (< 5 min):** `[INSERT UNLISTED YOUTUBE OR LOOM LINK]`
-- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (90/90 automated tests, `ruff`, and clean Linux `docker compose up --build -d` + `scripts/verify.py` passing)
+- **Walkthrough Video (`2.71 min`):** https://github.com/maneshdev-cloud/simplify-money-kuber/releases/download/v1.0.0/simplify_money_kuber_walkthrough.mp4
+- **GitHub Actions CI Status:** https://github.com/maneshdev-cloud/simplify-money-kuber/actions (Vite/React build, 90/90 automated tests, `ruff`, and clean Linux `docker compose up --build -d` + `scripts/verify.py` passing)
 - **Attached PDFs:** Task 0 App & Referral One-Pager, Task 1 Kuber.AI ₹10 Digital Gold Teardown, and my updated CV.
 - **Included Repository Docs:** `README.md`, `DECISIONS.md`, `AI_DISCLOSURE.md`, `UNFINISHED.md`, and `scripts/verify.py`.
 
@@ -54,10 +54,10 @@ Please find below my completed submission for the **Software Engineering Intern 
 - **Log Pipe Blocking Under Windows Subprocess Tests:** Streaming chatty JSON stdout logs into an unread subprocess pipe deadlocked end-to-end verification tests until switched to file-backed child log capture (`tests/test_verify_script.py`).
 
 ### Solution, Deployment & Execution Details
-- **Stack:** Python 3.12, FastAPI, Pydantic v2, SQLite (WAL + Foreign Keys + Append-Only Triggers), pytest, ruff, Docker Compose, GitHub Actions CI.
+- **Stack:** Python 3.12, FastAPI, Pydantic v2, SQLite (WAL + Foreign Keys + Append-Only Triggers), React + Vite + TypeScript frontend (`frontend/` with cumulative gold & GST/spread charts and SIP schedule preview), pytest, ruff, multi-stage Docker Compose, GitHub Actions CI.
 - **Quick Start (`docker compose up --build` or `uvicorn`):**
   1. `git clone https://github.com/maneshdev-cloud/simplify-money-kuber.git && cd simplify-money-kuber`
-  2. `docker compose up --build` (or local `uvicorn app.main:app --host 127.0.0.1 --port 8000`)
+  2. `docker compose up --build` (multi-stage Dockerfile builds `frontend/dist` and serves the full UI + API at `http://127.0.0.1:8000`)
   3. Run full end-to-end smoke check: `python scripts/verify.py --base-url http://127.0.0.1:8000`
   4. Run full automated suite: `pytest -v` (`90 passed`) & `ruff check app tests scripts` (`All checks passed!`)
 
@@ -69,9 +69,10 @@ Manesh Sunil Jadhav
 ---
 
 ## Final Pre-Send Verification Checklist
-- [ ] (Optional on Windows, already verified on Linux CI): Start Docker Desktop locally if you want to record `docker compose up --build` cleanly, or record with local `.venv` `uvicorn`.
-- [ ] Personalize wording inside `DECISIONS.md` so every entry reflects your own voice cleanly.
+- [x] Dedicated React + Vite + TypeScript frontend built, integrated into FastAPI & multi-stage Dockerfile, and verified at desktop (`1280×840`) + mobile (`390×844`) with zero console errors or overflow.
+- [x] GitHub Actions CI (`frontend-build`, `test-and-lint`, `docker-compose-verify`) green on `main`.
+- [x] Walkthrough video (`2.71 min` narrated MP4) rendered and uploaded to Release `v1.0.0` (verified HTTP `200`; optionally mirror to Unlisted YouTube/Loom before sending).
+- [ ] Personalize wording inside `DECISIONS.md` if you want minor edits in your own voice.
 - [ ] Complete `docs/TASK0_ONE_PAGER_TEMPLATE.md` with your 3 real friend referrals/feedback & cropped screenshots -> export PDF.
 - [ ] Complete `docs/TASK1_TEARDOWN_TEMPLATE.md` with your real ₹10 Kuber.AI gold purchase screenshots, exact nudges, timestamp & 3 improvements -> export PDF.
-- [ ] Record walkthrough video under 5:00 using `docs/WALKTHROUGH_SCRIPT.md`, upload unlisted, and test opening it in an **Incognito browser window**.
-- [ ] Paste the video link into this email draft, attach both PDFs + CV, verify recipient (`talent.acquisition@simplifymoney.in`) and exact subject line, and send before **29 Dec 2026, ~2:03 PM IST**.
+- [ ] Attach `Task0_One_Pager_Manesh_Jadhav.pdf`, `Task1_Kuber_Teardown_Manesh_Jadhav.pdf`, and your CV PDF, verify recipient (`talent.acquisition@simplifymoney.in`) and exact subject line, and send before **29 Dec 2026, ~2:03 PM IST**.
