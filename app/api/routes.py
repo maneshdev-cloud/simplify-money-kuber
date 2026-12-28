@@ -13,6 +13,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.api.errors import ApiError, require_idempotency_key
 from app.domain.gold import calculate_gold_quantity
 from app.domain.idempotency import (
     IdempotencyConflictError,
@@ -40,16 +41,6 @@ from app.infrastructure.price_provider import (
 USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 router = APIRouter()
-
-
-class ApiError(Exception):
-    """Structured domain or request error rendered as clean JSON with trace_id."""
-
-    def __init__(self, *, status_code: int, code: str, detail: str) -> None:
-        super().__init__(detail)
-        self.status_code = status_code
-        self.code = code
-        self.detail = detail
 
 
 class CreateUserRequest(BaseModel):
@@ -174,20 +165,9 @@ def create_purchase(
     trace_id = get_trace_id()
     logger = _logger()
 
-    if idempotency_key is None or not idempotency_key.strip():
-        raise ApiError(
-            status_code=400,
-            code="missing_idempotency_key",
-            detail="Idempotency-Key header is required for purchase execution.",
-        )
-    clean_key = idempotency_key.strip()
-    if len(clean_key) > 128:
-        raise ApiError(
-            status_code=400,
-            code="invalid_idempotency_key",
-            detail="Idempotency-Key must be at most 128 characters.",
-        )
-    masked_key = mask_idempotency_key(clean_key)
+    clean_key, masked_key = require_idempotency_key(
+        idempotency_key, operation_label="purchase execution"
+    )
 
     user_id = payload.user_id.strip()
     if not USER_ID_PATTERN.match(user_id):

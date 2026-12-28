@@ -13,7 +13,9 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api.routes import ApiError, router
+from app.api.errors import ApiError
+from app.api.routes import router
+from app.api.sip_routes import sip_router
 from app.config import Settings, get_settings
 from app.infrastructure.db import connect_sqlite, init_db
 from app.infrastructure.logging_config import (
@@ -100,13 +102,15 @@ def create_app(
     @app.exception_handler(ApiError)
     async def handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
         trace_id = get_trace_id()
+        content = {
+            "code": exc.code,
+            "detail": exc.detail,
+            "trace_id": trace_id,
+            **exc.extra,
+        }
         return JSONResponse(
             status_code=exc.status_code,
-            content={
-                "code": exc.code,
-                "detail": exc.detail,
-                "trace_id": trace_id,
-            },
+            content=content,
             headers={"X-Trace-Id": trace_id} if trace_id else None,
         )
 
@@ -135,6 +139,7 @@ def create_app(
         )
 
     app.include_router(router)
+    app.include_router(sip_router)
     return app
 
 
